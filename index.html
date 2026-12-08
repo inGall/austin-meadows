@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f5f4ed">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Austin Meadows">
+    <title>Austin Meadows — A strategy game</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Austin Meadows home">
+          <span class="brand-mark" aria-hidden="true">A</span>
+          <span>Austin Meadows</span>
+        </a>
+        <div class="topbar-note">
+          <span class="online-dot" aria-hidden="true"></span>
+          Pass-and-play · 2 players
+        </div>
+      </header>
+
+      <main>
+        <section class="intro">
+          <div>
+            <p class="eyebrow">A game of space, timing &amp; wool</p>
+            <h1>Make your mark<br><span>on the meadow.</span></h1>
+          </div>
+          <p class="intro-copy">Build the meadow together, then split your flock.<br>Claim more of the field than your rival.</p>
+        </section>
+
+        <section class="game-layout" aria-label="Austin Meadows game">
+          <div class="board-panel">
+            <div class="board-heading">
+              <div>
+                <span class="round-label">THE MEADOW</span>
+                <h2>Hexfield <span class="board-size" id="board-size">· 0 / 32 tiles</span></h2>
+              </div>
+              <button class="text-button" id="restart-top" type="button">↻ <span>New game</span></button>
+            </div>
+            <div class="board-wrap">
+              <div class="board-halo" aria-hidden="true"></div>
+              <div id="board" class="hex-board" role="group" aria-label="Hexagonal game board"></div>
+            </div>
+            <div class="board-legend">
+              <span><i class="legend-dot coral"></i> Player 1</span>
+              <span><i class="legend-dot blue"></i> Player 2</span>
+              <span><i class="legend-path"></i> Path</span>
+              <span><i class="legend-landing"></i> Landing tile</span>
+            </div>
+          </div>
+
+          <aside class="game-sidebar">
+            <section class="turn-card" aria-live="polite">
+              <div class="turn-card-top">
+                <span class="round-label">YOUR TURN</span>
+                <span id="turn-number" class="turn-number">TURN 1</span>
+              </div>
+              <div class="active-player" id="active-player">
+                <span id="active-dot" class="player-dot coral"></span>
+                <h2 id="turn-title">Player 1</h2>
+              </div>
+              <p id="status-message" class="status-message">Choose one of your flocks to begin.</p>
+
+              <div class="placement-controls" id="placement-controls">
+                <div class="control-label-row">
+                  <span>Field pieces</span>
+                  <span class="preview-label" id="piece-counts">4 left each</span>
+                </div>
+                <div class="piece-tray" id="piece-tray" role="group" aria-label="Choose a field piece"></div>
+                <div class="orientation-picker" id="orientation-picker" hidden>
+                  <span class="orientation-picker-label">Available orientations</span>
+                  <div class="orientation-options" id="orientation-options" role="group" aria-label="Available orientations"></div>
+                </div>
+                <p class="split-help" id="placement-help">Choose a field location to see the orientations that fit there.</p>
+                <div class="placement-actions">
+                  <button class="confirm-button" id="confirm-placement" type="button" disabled>Place field piece</button>
+                  <button class="cancel-placement" id="cancel-placement" type="button" hidden>Cancel</button>
+                </div>
+              </div>
+
+              <div class="move-control" id="move-controls" aria-live="polite" hidden>
+                <div class="control-label-row">
+                  <span>Split preview</span>
+                  <span class="preview-label" id="preview-label">Choose a destination</span>
+                </div>
+                <div class="split-counts">
+                  <div class="split-count">
+                    <span>Stay at source</span>
+                    <strong id="source-preview">—</strong>
+                  </div>
+                  <span class="split-arrow" aria-hidden="true">→</span>
+                  <div class="split-count">
+                    <span>Move to target</span>
+                    <strong id="destination-preview">—</strong>
+                  </div>
+                </div>
+                <p class="split-help" id="split-help">Choose a flock, then tap an open tile.</p>
+                <button class="confirm-button" id="confirm-move" type="button" disabled>Confirm move</button>
+              </div>
+              <div class="move-hint" id="move-hint">
+                <span class="hint-icon" aria-hidden="true">↗</span>
+                <span>Select a flock with at least 2 sheep.</span>
+              </div>
+            </section>
+
+            <section class="score-card">
+              <div class="section-title-row">
+                <h3>Field standings</h3>
+                <span class="round-label">TILES · SHEEP</span>
+              </div>
+              <div class="score-row">
+                <span class="score-player"><i class="legend-dot coral"></i> Player 1</span>
+                <span class="score-value"><strong id="p1-tiles">0</strong><span>·</span><span id="p1-sheep">0</span></span>
+              </div>
+              <div class="score-row">
+                <span class="score-player"><i class="legend-dot blue"></i> Player 2</span>
+                <span class="score-value"><strong id="p2-tiles">0</strong><span>·</span><span id="p2-sheep">0</span></span>
+              </div>
+            </section>
+
+            <section class="rules-card">
+              <div id="placement-rules">
+                <h3>Build the field</h3>
+                <ol>
+                  <li>Players alternate placing 4 field pieces each.</li>
+                  <li>Each piece adds 4 connected hexes. Choose a location, then select an orientation that fits.</li>
+                  <li>Once the field is complete, sheep start at opposite far ends.</li>
+                </ol>
+              </div>
+              <div id="movement-rules" hidden>
+                <h3>How to play</h3>
+                <ol>
+                  <li><b>Pick a flock</b> with 2 or more sheep.</li>
+                  <li><b>Move to the furthest open tile</b> in a straight line. Tap the source to keep more sheep, or the target to move more.</li>
+                  <li><b>Fill the field.</b> You can’t jump over another flock.</li>
+                </ol>
+                <p class="win-note">When neither player can move, the most tiles wins. Sheep break a tie.</p>
+              </div>
+            </section>
+
+            <button class="restart-button" id="restart-bottom" type="button">
+              <span aria-hidden="true">↻</span> Start a new game
+            </button>
+          </aside>
+        </section>
+      </main>
+      <footer>Take turns on one screen · No account needed</footer>
+    </div>
+    <script src="game.js"></script>
+    <script>
+      if ("serviceWorker" in navigator && window.isSecureContext) {
+        navigator.serviceWorker.register("./service-worker.js").catch((error) => {
+          console.error("Service worker registration failed:", error);
+        });
+      }
+    </script>
+  </body>
+</html>
