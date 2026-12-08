@@ -183,6 +183,16 @@ h1 span { color: var(--green); }
 .hex.is-pending-destination::after { border: 2px solid rgba(61, 110, 75, .78); }
 .hex.field-player-1 { background: #e8dfd8; }
 .hex.field-player-2 { background: #dce5ef; }
+.hex.is-start-candidate { background: #a7c39b; cursor: pointer; }
+.hex.is-start-candidate::before { background: rgba(255, 255, 255, .16); }
+.hex.is-start-candidate::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 2px solid rgba(61, 110, 75, .68);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  pointer-events: none;
+}
 .hex.is-anchor { background: transparent; cursor: pointer; }
 .hex.is-anchor::before { inset: auto; top: 50%; left: 50%; width: 10px; height: 10px; border-radius: 50%; clip-path: none; background: #73956c; box-shadow: 0 0 0 4px rgba(115, 149, 108, .16); transform: translate(-50%, -50%); }
 .hex.is-anchor:hover::before { transform: translate(-50%, -50%) scale(1.25); }
@@ -220,6 +230,8 @@ h1 span { color: var(--green); }
 .legend-path, .legend-landing { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
 .legend-path { background: #b7cda9; border: 1px solid #a4bd96; }
 .legend-landing { background: #91ad82; }
+.legend-start { display: inline-block; width: 10px; height: 10px; border: 2px solid #537c60; border-radius: 50%; background: #a7c39b; }
+.board-legend #starting-tile-legend[hidden] { display: none; }
 
 .game-sidebar { display: flex; flex-direction: column; gap: 12px; }
 .game-sidebar > section { padding: 17px 18px; }

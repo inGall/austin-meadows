@@ -53,6 +53,7 @@
               <span><i class="legend-dot blue"></i> Player 2</span>
               <span><i class="legend-path"></i> Path</span>
               <span><i class="legend-landing"></i> Landing tile</span>
+              <span id="starting-tile-legend" hidden><i class="legend-start"></i> Starting tile</span>
             </div>
           </div>
 
@@ -83,6 +84,14 @@
                   <button class="confirm-button" id="confirm-placement" type="button" disabled>Place field piece</button>
                   <button class="cancel-placement" id="cancel-placement" type="button" hidden>Cancel</button>
                 </div>
+              </div>
+
+              <div class="placement-controls" id="starting-controls" hidden>
+                <div class="control-label-row">
+                  <span>Starting pile</span>
+                  <span class="preview-label">16 sheep</span>
+                </div>
+                <p class="split-help" id="starting-help">Choose an unoccupied tile on the meadow’s outer edge.</p>
               </div>
 
               <div class="move-control" id="move-controls" aria-live="polite" hidden>
@@ -131,7 +140,7 @@
                 <ol>
                   <li>Players alternate placing 4 field pieces each.</li>
                   <li>Each piece adds 4 connected hexes. Choose a location, then select an orientation that fits.</li>
-                  <li>Once the field is complete, sheep start at opposite far ends.</li>
+                  <li>After the field is complete, each player chooses an unoccupied outer-edge tile for their starting pile.</li>
                 </ol>
               </div>
               <div id="movement-rules" hidden>

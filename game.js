@@ -15,6 +15,9 @@
   const boardWrap = document.querySelector(".board-wrap");
   const boardSize = document.querySelector("#board-size");
   const placementControls = document.querySelector("#placement-controls");
+  const startingControls = document.querySelector("#starting-controls");
+  const startingHelp = document.querySelector("#starting-help");
+  const startingTileLegend = document.querySelector("#starting-tile-legend");
   const moveControls = document.querySelector("#move-controls");
   const pieceTray = document.querySelector("#piece-tray");
   const pieceCounts = document.querySelector("#piece-counts");
@@ -206,7 +209,7 @@
     pieceRotation = 0;
 
     if (placementsMade === totalPieces) {
-      startSheepGame();
+      beginStartingPlacement();
       render();
       return;
     }
@@ -226,31 +229,70 @@
     render();
   }
 
-  function startSheepGame() {
+  function getOuterEdgeKeys() {
     const fieldCells = [...cells.values()];
-    let farthestPair = [fieldCells[0], fieldCells[1]];
-    let greatestDistance = -1;
-    for (let i = 0; i < fieldCells.length; i += 1) {
-      for (let j = i + 1; j < fieldCells.length; j += 1) {
-        const distance = hexDistance(
-          fieldCells[i].q - fieldCells[j].q,
-          fieldCells[i].r - fieldCells[j].r,
-        );
-        if (distance > greatestDistance) {
-          greatestDistance = distance;
-          farthestPair = [fieldCells[i], fieldCells[j]];
-        }
+    const minQ = Math.min(...fieldCells.map(({ q }) => q));
+    const maxQ = Math.max(...fieldCells.map(({ q }) => q));
+    const minR = Math.min(...fieldCells.map(({ r }) => r));
+    const maxR = Math.max(...fieldCells.map(({ r }) => r));
+    const outside = new Set();
+    const queue = [];
+    const addOutside = (q, r) => {
+      if (q < minQ - 1 || q > maxQ + 1 || r < minR - 1 || r > maxR + 1) return;
+      const key = keyOf(q, r);
+      if (!cells.has(key) && !outside.has(key)) {
+        outside.add(key);
+        queue.push({ q, r });
       }
+    };
+
+    for (let q = minQ - 1; q <= maxQ + 1; q += 1) {
+      addOutside(q, minR - 1);
+      addOutside(q, maxR + 1);
     }
-    farthestPair[0].player = 1;
-    farthestPair[0].sheep = sheepPerPlayer;
-    farthestPair[1].player = 2;
-    farthestPair[1].sheep = sheepPerPlayer;
-    phase = "playing";
+    for (let r = minR; r <= maxR; r += 1) {
+      addOutside(minQ - 1, r);
+      addOutside(maxQ + 1, r);
+    }
+    for (let index = 0; index < queue.length; index += 1) {
+      const { q, r } = queue[index];
+      for (const [dq, dr] of directions) addOutside(q + dq, r + dr);
+    }
+
+    return new Set(fieldCells
+      .filter(({ q, r }) => directions.some(([dq, dr]) => outside.has(keyOf(q + dq, r + dr))))
+      .map(({ q, r }) => keyOf(q, r)));
+  }
+
+  function beginStartingPlacement() {
+    phase = "starting";
     currentPlayer = 1;
-    turnCount = 1;
-    statusMessage.textContent = "The meadow is ready. Player 1, choose a flock to move.";
-    moveHint.innerHTML = '<span class="hint-icon" aria-hidden="true">↗</span><span>Select a flock with at least 2 sheep.</span>';
+    statusMessage.textContent = `Player 1: choose an outer-edge tile for your ${sheepPerPlayer}-sheep starting pile.`;
+    moveHint.innerHTML = '<span class="hint-icon" aria-hidden="true">↗</span><span>Choose an unoccupied tile highlighted along the meadow edge.</span>';
+  }
+
+  function placeStartingStack(key) {
+    if (phase !== "starting") return;
+    const cell = cells.get(key);
+    if (!cell || cell.player !== null || !getOuterEdgeKeys().has(key)) {
+      statusMessage.textContent = "Choose one of the highlighted unoccupied outer-edge tiles.";
+      render();
+      return;
+    }
+
+    cell.player = currentPlayer;
+    cell.sheep = sheepPerPlayer;
+    if (currentPlayer === 1) {
+      currentPlayer = 2;
+      statusMessage.textContent = `Player 2: choose an outer-edge tile for your ${sheepPerPlayer}-sheep starting pile.`;
+    } else {
+      phase = "playing";
+      currentPlayer = 1;
+      turnCount = 1;
+      statusMessage.textContent = "Both starting piles are placed. Player 1, choose a flock to move.";
+      moveHint.innerHTML = '<span class="hint-icon" aria-hidden="true">↗</span><span>Select a flock with at least 2 sheep.</span>';
+    }
+    render();
   }
 
   function getMoveOptions(originKey) {
@@ -303,6 +345,10 @@
   function handleCellClick(key) {
     if (phase === "placement") {
       handlePlacementClick(key);
+      return;
+    }
+    if (phase === "starting") {
+      placeStartingStack(key);
       return;
     }
     if (gameOver) return;
@@ -524,6 +570,7 @@
 
     placementAnchors = new Map();
     const display = new Map();
+    const outerEdgeKeys = phase === "starting" ? getOuterEdgeKeys() : new Set();
     cells.forEach((cell, key) => display.set(key, { type: "field", cell }));
     if (phase === "placement" && !pendingAnchor && selectedPieceId !== null) {
       for (const anchor of getValidAnchors()) {
@@ -583,7 +630,28 @@
         const cell = item.cell;
         if (cell.player === null) button.classList.add(`field-player-${cell.fieldOwner}`);
         if (cell.player !== null) button.classList.add(`player-${cell.player}`);
-        if (phase === "playing") {
+        if (phase === "starting") {
+          const canStartHere = cell.player === null && outerEdgeKeys.has(key);
+          if (canStartHere) {
+            button.classList.add("is-start-candidate");
+          } else {
+            button.disabled = true;
+          }
+          if (cell.player !== null) {
+            const flock = document.createElement("span");
+            flock.className = "flock-mark";
+            flock.setAttribute("aria-hidden", "true");
+            const count = document.createElement("span");
+            count.className = "sheep-count";
+            count.textContent = cell.sheep;
+            button.append(flock, count);
+            button.setAttribute("aria-label", `Player ${cell.player} starting pile, ${cell.sheep} sheep, coordinates ${q}, ${r}`);
+          } else {
+            button.setAttribute("aria-label", canStartHere
+              ? `Available outer-edge starting tile, coordinates ${q}, ${r}`
+              : `Unavailable inner tile, coordinates ${q}, ${r}`);
+          }
+        } else if (phase === "playing") {
           const isPreviewSource = pendingDestinationKey && key === selectedKey;
           const isPreviewDestination = key === pendingDestinationKey;
           const visiblePlayer = isPreviewDestination ? currentPlayer : cell.player;
@@ -633,22 +701,26 @@
     turnTitle.textContent = gameOver ? "Game over" : `Player ${currentPlayer}`;
     turnNumber.textContent = phase === "placement"
       ? `PIECE ${placementsMade + 1} OF ${totalPieces}`
-      : `TURN ${Math.max(1, turnCount)}`;
+      : phase === "starting" ? `START ${currentPlayer} OF 2` : `TURN ${Math.max(1, turnCount)}`;
     activeDot.className = `player-dot ${currentPlayer === 1 ? "coral" : "blue"}`;
     document.querySelector(".turn-card-top .round-label").textContent = gameOver
       ? "FINAL RESULT"
-      : phase === "placement" ? "FIELD SETUP" : "YOUR TURN";
+      : phase === "placement" ? "FIELD SETUP" : phase === "starting" ? "START POSITIONS" : "YOUR TURN";
     boardSize.textContent = phase === "placement"
       ? `· ${cells.size} / ${piecesPerPlayer * 2 * basePieceShape.length} tiles`
       : `· ${cells.size} tiles`;
     placementControls.hidden = phase !== "placement";
-    moveControls.hidden = phase === "placement";
-    moveHint.hidden = phase === "placement";
-    scoreCard.hidden = phase === "placement";
-    placementRules.hidden = phase !== "placement";
-    movementRules.hidden = phase === "placement";
+    startingControls.hidden = phase !== "starting";
+    startingTileLegend.hidden = phase !== "starting";
+    moveControls.hidden = phase !== "playing";
+    moveHint.hidden = phase !== "playing";
+    scoreCard.hidden = phase !== "playing";
+    placementRules.hidden = phase === "playing";
+    movementRules.hidden = phase !== "playing";
     if (phase === "placement") {
       renderPlacementControls();
+    } else if (phase === "starting") {
+      startingHelp.textContent = `Player ${currentPlayer}: click a highlighted outer-edge tile for your ${sheepPerPlayer}-sheep pile.`;
     } else {
       const selected = selectedKey ? cells.get(selectedKey) : null;
       if (selected && pendingDestinationKey) {
