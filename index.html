@@ -42,7 +42,14 @@
                 <span class="round-label">THE MEADOW</span>
                 <h2>Hexfield <span class="board-size" id="board-size">· 0 / 32 tiles</span></h2>
               </div>
-              <button class="text-button" id="restart-top" type="button">↻ <span>New game</span></button>
+              <div class="board-actions">
+                <div class="zoom-controls" role="group" aria-label="Board zoom">
+                  <button id="zoom-out" type="button" aria-label="Zoom out" disabled>−</button>
+                  <button id="zoom-reset" type="button" aria-label="Reset board zoom">100%</button>
+                  <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+                </div>
+                <button class="text-button" id="restart-top" type="button" aria-label="Start a new game">↻ <span>New game</span></button>
+              </div>
             </div>
             <div class="board-wrap">
               <div class="board-halo" aria-hidden="true"></div>

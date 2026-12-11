@@ -14,6 +14,9 @@
   const boardElement = document.querySelector("#board");
   const boardWrap = document.querySelector(".board-wrap");
   const boardSize = document.querySelector("#board-size");
+  const zoomOutButton = document.querySelector("#zoom-out");
+  const zoomResetButton = document.querySelector("#zoom-reset");
+  const zoomInButton = document.querySelector("#zoom-in");
   const placementControls = document.querySelector("#placement-controls");
   const startingControls = document.querySelector("#starting-controls");
   const startingHelp = document.querySelector("#starting-help");
@@ -59,9 +62,13 @@
   let pathCells = new Set();
   let pendingDestinationKey;
   let pendingMovedSheep;
+  let boardZoom = 1;
   let turnCount;
   let gameOver;
 
+  const minBoardZoom = 0.7;
+  const maxBoardZoom = 2;
+  const boardZoomStep = 0.15;
   const keyOf = (q, r) => `${q},${r}`;
   const coordinateOf = (key) => {
     const [q, r] = key.split(",").map(Number);
@@ -518,6 +525,20 @@
     return scores;
   }
 
+  function renderZoomControls() {
+    zoomOutButton.disabled = boardZoom <= minBoardZoom;
+    zoomInButton.disabled = boardZoom >= maxBoardZoom;
+    zoomResetButton.disabled = boardZoom === 1;
+    zoomResetButton.textContent = `${Math.round(boardZoom * 100)}%`;
+    zoomResetButton.setAttribute("aria-label", `Reset board zoom, currently ${Math.round(boardZoom * 100)} percent`);
+  }
+
+  function setBoardZoom(zoom) {
+    boardZoom = Math.min(maxBoardZoom, Math.max(minBoardZoom, Math.round(zoom * 100) / 100));
+    renderZoomControls();
+    renderBoard();
+  }
+
   function renderPlacementControls() {
     const availablePieces = fieldPieceInventory[currentPlayer];
     pieceTray.replaceChildren();
@@ -625,7 +646,7 @@
     const minR = Math.min(...coordinates.map(({ r }) => r));
     const maxR = Math.max(...coordinates.map(({ r }) => r));
     const columns = maxX - minX + 1;
-    const tileWidth = preferredTileWidth;
+    const tileWidth = preferredTileWidth * boardZoom;
     const tileHeight = tileWidth * (2 / Math.sqrt(3));
     const rowStep = tileHeight * .75;
     const boardWidth = columns * tileWidth;
@@ -737,6 +758,7 @@
     boardSize.textContent = phase === "placement"
       ? `· ${cells.size} / ${piecesPerPlayer * 2 * basePieceShape.length} tiles`
       : `· ${cells.size} tiles`;
+    renderZoomControls();
     placementControls.hidden = phase !== "placement";
     startingControls.hidden = phase !== "starting";
     startingTileLegend.hidden = phase !== "starting";
@@ -779,6 +801,9 @@
   cancelPlacementButton.addEventListener("click", cancelFieldPlacement);
   confirmStartingButton.addEventListener("click", confirmStartingPlacement);
   confirmMoveButton.addEventListener("click", confirmMove);
+  zoomOutButton.addEventListener("click", () => setBoardZoom(boardZoom - boardZoomStep));
+  zoomResetButton.addEventListener("click", () => setBoardZoom(1));
+  zoomInButton.addEventListener("click", () => setBoardZoom(boardZoom + boardZoomStep));
   document.querySelector("#restart-top").addEventListener("click", resetGame);
   document.querySelector("#restart-bottom").addEventListener("click", resetGame);
   window.addEventListener("resize", renderBoard);
