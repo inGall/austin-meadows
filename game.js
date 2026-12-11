@@ -17,6 +17,7 @@
   const placementControls = document.querySelector("#placement-controls");
   const startingControls = document.querySelector("#starting-controls");
   const startingHelp = document.querySelector("#starting-help");
+  const confirmStartingButton = document.querySelector("#confirm-starting");
   const startingTileLegend = document.querySelector("#starting-tile-legend");
   const moveControls = document.querySelector("#move-controls");
   const pieceTray = document.querySelector("#piece-tray");
@@ -52,6 +53,7 @@
   let orientationChosen;
   let placementAnchors = new Map();
   let placementsMade;
+  let pendingStartingKey;
   let selectedKey;
   let targets = new Set();
   let pathCells = new Set();
@@ -122,6 +124,7 @@
     orientationChosen = false;
     placementAnchors = new Map();
     placementsMade = 0;
+    pendingStartingKey = null;
     selectedKey = null;
     targets = new Set();
     pathCells = new Set();
@@ -267,11 +270,12 @@
   function beginStartingPlacement() {
     phase = "starting";
     currentPlayer = 1;
+    pendingStartingKey = null;
     statusMessage.textContent = `Player 1: choose an outer-edge tile for your ${sheepPerPlayer}-sheep starting pile.`;
     moveHint.innerHTML = '<span class="hint-icon" aria-hidden="true">↗</span><span>Choose an unoccupied tile highlighted along the meadow edge.</span>';
   }
 
-  function placeStartingStack(key) {
+  function selectStartingTile(key) {
     if (phase !== "starting") return;
     const cell = cells.get(key);
     if (!cell || cell.player !== null || !getOuterEdgeKeys().has(key)) {
@@ -280,8 +284,24 @@
       return;
     }
 
+    pendingStartingKey = key;
+    statusMessage.textContent = `Player ${currentPlayer}: confirm this starting location.`;
+    render();
+  }
+
+  function confirmStartingPlacement() {
+    if (phase !== "starting" || !pendingStartingKey) return;
+    const cell = cells.get(pendingStartingKey);
+    if (!cell || cell.player !== null || !getOuterEdgeKeys().has(pendingStartingKey)) {
+      pendingStartingKey = null;
+      statusMessage.textContent = "That starting location is no longer available. Choose another tile.";
+      render();
+      return;
+    }
+
     cell.player = currentPlayer;
     cell.sheep = sheepPerPlayer;
+    pendingStartingKey = null;
     if (currentPlayer === 1) {
       currentPlayer = 2;
       statusMessage.textContent = `Player 2: choose an outer-edge tile for your ${sheepPerPlayer}-sheep starting pile.`;
@@ -348,7 +368,7 @@
       return;
     }
     if (phase === "starting") {
-      placeStartingStack(key);
+      selectStartingTile(key);
       return;
     }
     if (gameOver) return;
@@ -633,6 +653,8 @@
           const canStartHere = cell.player === null && outerEdgeKeys.has(key);
           if (canStartHere) {
             button.classList.add("is-start-candidate");
+            button.setAttribute("aria-pressed", String(key === pendingStartingKey));
+            if (key === pendingStartingKey) button.classList.add("is-start-selected");
           } else {
             button.disabled = true;
           }
@@ -647,7 +669,7 @@
             button.setAttribute("aria-label", `Player ${cell.player} starting pile, ${cell.sheep} sheep, coordinates ${q}, ${r}`);
           } else {
             button.setAttribute("aria-label", canStartHere
-              ? `Available outer-edge starting tile, coordinates ${q}, ${r}`
+              ? `${key === pendingStartingKey ? "Selected " : ""}outer-edge starting tile, coordinates ${q}, ${r}`
               : `Unavailable inner tile, coordinates ${q}, ${r}`);
           }
         } else if (phase === "playing") {
@@ -719,7 +741,10 @@
     if (phase === "placement") {
       renderPlacementControls();
     } else if (phase === "starting") {
-      startingHelp.textContent = `Player ${currentPlayer}: click a highlighted outer-edge tile for your ${sheepPerPlayer}-sheep pile.`;
+      startingHelp.textContent = pendingStartingKey
+        ? `Confirm the highlighted tile for Player ${currentPlayer}'s ${sheepPerPlayer}-sheep pile.`
+        : `Player ${currentPlayer}: select a highlighted tile for your ${sheepPerPlayer}-sheep pile.`;
+      confirmStartingButton.disabled = !pendingStartingKey;
     } else {
       const selected = selectedKey ? cells.get(selectedKey) : null;
       if (selected && pendingDestinationKey) {
@@ -745,6 +770,7 @@
 
   confirmPlacementButton.addEventListener("click", confirmFieldPlacement);
   cancelPlacementButton.addEventListener("click", cancelFieldPlacement);
+  confirmStartingButton.addEventListener("click", confirmStartingPlacement);
   confirmMoveButton.addEventListener("click", confirmMove);
   document.querySelector("#restart-top").addEventListener("click", resetGame);
   document.querySelector("#restart-bottom").addEventListener("click", resetGame);

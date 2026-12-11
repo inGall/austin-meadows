@@ -170,9 +170,18 @@ h1 span { color: var(--green); }
 .hex.is-target::after {
   content: "";
   position: absolute;
-  inset: 9px;
-  border: 2px dashed rgba(61, 110, 75, .58);
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  background:
+    radial-gradient(circle at 50% 20%, #fffefa 0 3px, transparent 3.5px),
+    radial-gradient(circle at 80% 50%, #fffefa 0 3px, transparent 3.5px),
+    radial-gradient(circle at 50% 80%, #fffefa 0 3px, transparent 3.5px),
+    radial-gradient(circle at 20% 50%, #fffefa 0 3px, transparent 3.5px),
+    radial-gradient(circle at 50% 50%, #537c60 0 2.5px, transparent 3px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 .hex.is-selected { background: #edb3a5; z-index: 2; transform: scale(1.05); }
 .hex.player-1 { background: #edb6a8; }
@@ -180,10 +189,12 @@ h1 span { color: var(--green); }
 .hex.is-selected.player-1 { background: #e99b88; }
 .hex.is-selected.player-2 { background: #94b1dc; }
 .hex.is-adjustable { cursor: pointer; }
-.hex.is-pending-destination::after { border: 2px solid rgba(61, 110, 75, .78); }
+.hex.is-pending-destination::after { filter: drop-shadow(0 1px 1px rgba(32, 52, 47, .24)); transform: translate(-50%, -50%) scale(1.15); }
 .hex.field-player-1 { background: #e8dfd8; }
 .hex.field-player-2 { background: #dce5ef; }
 .hex.is-start-candidate { background: #a7c39b; cursor: pointer; }
+.hex.is-start-selected { background: #8eaf81; }
+.hex.is-start-candidate.is-start-selected::after { border-color: rgba(48, 91, 61, .9); }
 .hex.is-start-candidate::before { background: rgba(255, 255, 255, .16); }
 .hex.is-start-candidate::after {
   content: "";
@@ -202,21 +213,21 @@ h1 span { color: var(--green); }
 .flock-mark {
   position: relative;
   z-index: 1;
-  width: 17px;
-  height: 10px;
+  width: 13px;
+  height: 7px;
   margin: 0 0 1px;
-  border-radius: 7px 8px 6px 6px;
+  border-radius: 6px 7px 5px 5px;
   background: rgba(255, 255, 255, .86);
-  box-shadow: -4px 2px 0 -1px rgba(255, 255, 255, .82), 4px 2px 0 -1px rgba(255, 255, 255, .82);
+  box-shadow: -3px 1px 0 -1px rgba(255, 255, 255, .82), 3px 1px 0 -1px rgba(255, 255, 255, .82);
 }
 
 .flock-mark::before {
   content: "";
   position: absolute;
-  right: -3px;
-  top: -2px;
-  width: 6px;
-  height: 6px;
+  right: -2px;
+  top: -1px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: rgba(255, 255, 255, .95);
 }
