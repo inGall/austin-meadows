@@ -164,10 +164,12 @@
     const anchor = placementAnchors.get(key);
     if (anchor) {
       pendingAnchor = anchor;
-      orientationChosen = false;
       const availableOrientations = getAvailableOrientations(anchor);
       if (!availableOrientations.includes(pieceRotation)) pieceRotation = availableOrientations[0];
-      statusMessage.textContent = "Choose an available orientation for this spot.";
+      orientationChosen = availableOrientations.length > 0;
+      statusMessage.textContent = orientationChosen
+        ? `Orientation ${pieceRotation + 1} is selected by default. Confirm it or choose another.`
+        : "No available orientations fit this spot.";
       render();
       return;
     }
@@ -574,7 +576,7 @@
     cancelPlacementButton.hidden = !pendingAnchor;
     placementHelp.textContent = pendingAnchor
       ? orientationChosen
-        ? `${availableOrientations.length} orientation${availableOrientations.length === 1 ? "" : "s"} fit here. The board shows your selected shape.`
+        ? `${availableOrientations.length} orientation${availableOrientations.length === 1 ? "" : "s"} fit here. The default is selected; choose another or confirm.`
         : `${availableOrientations.length} orientation${availableOrientations.length === 1 ? "" : "s"} fit here. Choose one to place it.`
       : "Choose a field location to see the orientations that fit there.";
   }

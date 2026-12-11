@@ -189,8 +189,7 @@ h1 span { color: var(--green); }
 .hex.is-selected.player-1 { background: #e99b88; }
 .hex.is-selected.player-2 { background: #94b1dc; }
 .hex.is-adjustable { cursor: pointer; }
-.hex.is-pending-destination { padding-bottom: 8px; }
-.hex.is-pending-destination::after { filter: drop-shadow(0 1px 1px rgba(32, 52, 47, .24)); transform: translateX(-50%) scale(1.15); }
+.hex.is-pending-destination::after { display: none; }
 .hex.field-player-1 { background: #e8dfd8; }
 .hex.field-player-2 { background: #dce5ef; }
 .hex.is-start-candidate { background: #a7c39b; cursor: pointer; }
@@ -214,23 +213,15 @@ h1 span { color: var(--green); }
 .flock-mark {
   position: relative;
   z-index: 1;
-  width: 13px;
-  height: 7px;
+  width: 10px;
+  height: 10px;
   margin: 0 0 1px;
-  border-radius: 6px 7px 5px 5px;
-  background: rgba(255, 255, 255, .86);
-  box-shadow: -3px 1px 0 -1px rgba(255, 255, 255, .82), 3px 1px 0 -1px rgba(255, 255, 255, .82);
-}
-
-.flock-mark::before {
-  content: "";
-  position: absolute;
-  right: -2px;
-  top: -1px;
-  width: 5px;
-  height: 5px;
+  border: 1px solid #955628;
   border-radius: 50%;
-  background: rgba(255, 255, 255, .95);
+  background-color: #f2a13a;
+  background-image:
+    linear-gradient(90deg, transparent 43%, #754327 44% 56%, transparent 57%),
+    linear-gradient(0deg, transparent 43%, #754327 44% 56%, transparent 57%);
 }
 
 .sheep-count { position: relative; z-index: 1; font: 800 13px/1 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #374c41; }
