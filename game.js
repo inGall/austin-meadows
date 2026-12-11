@@ -9,7 +9,7 @@
   ];
   const piecesPerPlayer = 4;
   const totalPieces = piecesPerPlayer * 2;
-  const fieldRadius = 5;
+  const fieldRadius = 12;
   const sheepPerPlayer = 16;
   const boardElement = document.querySelector("#board");
   const boardWrap = document.querySelector(".board-wrap");
@@ -101,8 +101,8 @@
       return shapes.some((shape) => isValidFieldPlacement(center, shape)) ? [center] : [];
     }
     const anchors = [];
-    for (let q = -7; q <= 7; q += 1) {
-      for (let r = -7; r <= 7; r += 1) {
+    for (let q = -fieldRadius - 2; q <= fieldRadius + 2; q += 1) {
+      for (let r = -fieldRadius - 2; r <= fieldRadius + 2; r += 1) {
         const anchor = { q, r };
         if (shapes.some((shape) => isValidFieldPlacement(anchor, shape))) anchors.push(anchor);
       }
@@ -598,8 +598,7 @@
     const minR = Math.min(...coordinates.map(({ r }) => r));
     const maxR = Math.max(...coordinates.map(({ r }) => r));
     const columns = maxX - minX + 1;
-    const availableWidth = Math.max(100, boardWrap.clientWidth - 20);
-    const tileWidth = Math.max(26, Math.min(preferredTileWidth, availableWidth / columns));
+    const tileWidth = preferredTileWidth;
     const tileHeight = tileWidth * (2 / Math.sqrt(3));
     const rowStep = tileHeight * .75;
     const boardWidth = columns * tileWidth;
