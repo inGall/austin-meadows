@@ -478,9 +478,14 @@
       statusMessage.textContent = `Player ${mover} moved ${movedSheep} sheep. Player ${opponent}, you're up.`;
       moveHint.innerHTML = '<span class="hint-icon" aria-hidden="true">↗</span><span>Select one of your flocks to move.</span>';
     } else if (playerCanMove(mover)) {
-      currentPlayer = mover;
-      statusMessage.textContent = `Player ${opponent} is blocked. Player ${mover} gets another turn.`;
-      moveHint.innerHTML = '<span class="hint-icon" aria-hidden="true">↻</span><span>Your rival has no open moves.</span>';
+      const scores = getScores();
+      if (scores[mover].tiles > scores[opponent].tiles) {
+        finishGame();
+      } else {
+        currentPlayer = mover;
+        statusMessage.textContent = `Player ${opponent} is blocked. Player ${mover} gets another turn.`;
+        moveHint.innerHTML = '<span class="hint-icon" aria-hidden="true">↻</span><span>Your rival has no open moves.</span>';
+      }
     } else {
       finishGame();
     }
