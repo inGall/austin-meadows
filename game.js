@@ -63,6 +63,8 @@
   let pendingDestinationKey;
   let pendingMovedSheep;
   let boardZoom = 1;
+  let pinchState = null;
+  let suppressBoardClickUntil = 0;
   let turnCount;
   let gameOver;
 
@@ -533,10 +535,67 @@
     zoomResetButton.setAttribute("aria-label", `Reset board zoom, currently ${Math.round(boardZoom * 100)} percent`);
   }
 
+  function clampBoardZoom(zoom) {
+    return Math.min(maxBoardZoom, Math.max(minBoardZoom, Math.round(zoom * 100) / 100));
+  }
+
   function setBoardZoom(zoom) {
-    boardZoom = Math.min(maxBoardZoom, Math.max(minBoardZoom, Math.round(zoom * 100) / 100));
+    boardZoom = clampBoardZoom(zoom);
     renderZoomControls();
     renderBoard();
+  }
+
+  function getTouchDistance(first, second) {
+    return Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
+  }
+
+  function handlePinchStart(event) {
+    if (event.touches.length !== 2) return;
+    event.preventDefault();
+    const [first, second] = event.touches;
+    const distance = getTouchDistance(first, second);
+    if (distance === 0) return;
+    const boardBounds = boardElement.getBoundingClientRect();
+    pinchState = {
+      distance,
+      zoom: boardZoom,
+      nextZoom: boardZoom,
+      originX: (first.clientX + second.clientX) / 2 - boardBounds.left,
+      originY: (first.clientY + second.clientY) / 2 - boardBounds.top,
+    };
+  }
+
+  function handlePinchMove(event) {
+    if (!pinchState || event.touches.length !== 2) return;
+    event.preventDefault();
+    const nextZoom = clampBoardZoom(
+      pinchState.zoom * getTouchDistance(event.touches[0], event.touches[1]) / pinchState.distance,
+    );
+    pinchState.nextZoom = nextZoom;
+    boardElement.style.transformOrigin = `${pinchState.originX}px ${pinchState.originY}px`;
+    boardElement.style.transform = `scale(${nextZoom / pinchState.zoom})`;
+    suppressBoardClickUntil = performance.now() + 500;
+  }
+
+  function handlePinchEnd(event) {
+    if (!pinchState || event.touches.length >= 2) return;
+    const nextZoom = pinchState.nextZoom;
+    pinchState = null;
+    if (nextZoom !== boardZoom) setBoardZoom(nextZoom);
+  }
+
+  function handleBoardWheel(event) {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    const nextZoom = clampBoardZoom(boardZoom * Math.exp(-event.deltaY * 0.002));
+    if (nextZoom === boardZoom) return;
+
+    const boardBounds = boardElement.getBoundingClientRect();
+    const pointX = event.clientX - boardBounds.left;
+    const oldZoom = boardZoom;
+    setBoardZoom(nextZoom);
+    const newBoardBounds = boardElement.getBoundingClientRect();
+    boardWrap.scrollLeft += newBoardBounds.left + pointX * (nextZoom / oldZoom) - event.clientX;
   }
 
   function renderPlacementControls() {
@@ -610,6 +669,8 @@
   function renderBoard() {
     boardElement.replaceChildren();
     boardElement.style.removeProperty("--hex-w");
+    boardElement.style.removeProperty("transform");
+    boardElement.style.removeProperty("transform-origin");
     const probe = document.createElement("span");
     probe.style.cssText = "position:absolute;width:var(--hex-w);height:0;visibility:hidden;pointer-events:none;";
     boardElement.append(probe);
@@ -735,7 +796,10 @@
           button.setAttribute("aria-label", `Field hex placed by Player ${cell.fieldOwner}, coordinates ${q}, ${r}`);
         }
       }
-      button.addEventListener("click", () => handleCellClick(key));
+      button.addEventListener("click", () => {
+        if (performance.now() < suppressBoardClickUntil) return;
+        handleCellClick(key);
+      });
       display.set(key, { ...item, element: button });
       boardElement.append(button);
     }
@@ -804,6 +868,11 @@
   zoomOutButton.addEventListener("click", () => setBoardZoom(boardZoom - boardZoomStep));
   zoomResetButton.addEventListener("click", () => setBoardZoom(1));
   zoomInButton.addEventListener("click", () => setBoardZoom(boardZoom + boardZoomStep));
+  boardWrap.addEventListener("wheel", handleBoardWheel, { passive: false });
+  boardWrap.addEventListener("touchstart", handlePinchStart, { passive: false });
+  boardWrap.addEventListener("touchmove", handlePinchMove, { passive: false });
+  boardWrap.addEventListener("touchend", handlePinchEnd);
+  boardWrap.addEventListener("touchcancel", handlePinchEnd);
   document.querySelector("#restart-top").addEventListener("click", resetGame);
   document.querySelector("#restart-bottom").addEventListener("click", resetGame);
   window.addEventListener("resize", renderBoard);
